@@ -300,6 +300,7 @@ PetaLibrary offers different storage tiers tailored to specific research data li
 | Accessible from Compute Nodes | Yes, Alpine & Blanca | 
 | SMB Mount Supported | Yes | 
 | Data Compression | lz4 | 
+| Replication      | No |
 
 </div>
 
@@ -328,6 +329,7 @@ PetaLibrary offers different storage tiers tailored to specific research data li
 | Accessible from Compute Nodes | No | 
 | SMB Mount Supported | No | 
 | Data Compression | zstd | 
+| Replication      | No |
 
 </div>
 
@@ -350,6 +352,7 @@ PetaLibrary offers different storage tiers tailored to specific research data li
 | Accessible from Compute Nodes | Yes | 
 | SMB Mount Supported | Yes | 
 | Data Compression | lz4 | 
+| Replication      | Yes |
 
 </div>
 
@@ -375,6 +378,7 @@ PetaLibrary offers different storage tiers tailored to specific research data li
 | Accessible from Compute Nodes | Yes, Alpine & Blanca | 
 | SMB Mount Supported | Yes | 
 | Data Compression | lz4 | 
+| Replication      | Yes, offsite backup |
 
 </div>
 
@@ -383,7 +387,7 @@ PetaLibrary offers different storage tiers tailored to specific research data li
 
 
 > [!WARNING]
-> Please remember that all PetaLibrary allocations are considered a single copy of your research data. Irreplaceable data must be backed up to a storage device or service outside of PetaLibrary. 
+> A PetaLibrary active or archive allocation on its own is a single copy of your data that is not backup. The PetaLibrary allocation owner is solely responsible for ensuring critical data are backed up.
 
 ### ✏ Knowledge Check
 
@@ -617,7 +621,7 @@ User Statistics:
 <summary>**Check disk usage with df**</summary>
 
 
-We recommend using the `df` command, also known as "disk free", to check an allocation's data usage. This command can be run from any login node and can be used with any PetaLibrary tier. 
+We recommend using the `df` command, also known as "disk free", to check an allocation's data usage. Please note that this should be considered an estimate and is not as accurate as `.cstats`. This because `df` does not take into account the storage used by snapshots. This command can be run from any login node and can be used with any PetaLibrary tier.
 
 ``` 
 #Format:  df -H /pl/<tier>/<allocation_name>
@@ -736,7 +740,7 @@ The owner, or their designated contacts, can request changes to their allocation
 
 While PetaLibrary allocations are created with an initial size, that capacity can be adjusted as a research lab's needs evolve. Keep the following guidelines in mind when planning changes to an allocation's storage:
 
-* Size Limits: Allocations must be at least 1 TB and no larger than 200 TB.
+* Size Limits: Allocations must be at least 1 TB and no larger than 200 TB. Research group's requiring more than 200 TB of storage will need to request additional allocations.
 * Processing Time: Size changes are not instantaneous. Some adjustments require migrating the allocation to a different storage enclosure, which takes time to complete.
 
 To avoid delays, choose an initial size that accounts for both current data needs and automated snapshot usage.

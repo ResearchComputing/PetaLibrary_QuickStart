@@ -140,7 +140,7 @@ Understanding PetaLibrary policies ensures your data remains secure and your tea
 
 * **Acceptable Use** <br> The PetaLibrary allocation owner is responsible for ensuring that all use complies with the [PetaLibrary Terms of Service](https://www.colorado.edu/rc/resources/petalibrary/tos), [CURC User Policies](https://curc.readthedocs.io/en/latest/additional-resources/policies.html), and all relevant university policies.
 
-* **Data Security and Compliance** <br> As outlined in the [Acceptable Data Storage Policy](https://curc.readthedocs.io/en/latest/additional-resources/policies.html#acceptable-data-storage-and-use-on-curc-resources),PetaLibrary allocations may not be used to store any data that is US government Classified nor any Controlled Unclassified Information. Additionally, [FCI data](https://curc.readthedocs.io/en/latest/additional-resources/policies.html#federal-contract-information-fci-and-petalibrary-storage-tiers) can only be stored on an "active" tier allocation. 
+* **Data Security and Compliance** <br> As outlined in the [Acceptable Data Storage Policy](https://curc.readthedocs.io/en/latest/additional-resources/policies.html#acceptable-data-storage-and-use-on-curc-resources), PetaLibrary allocations may not be used to store any data that is US government Classified nor any Controlled Unclassified Information. Additionally, [FCI data](https://curc.readthedocs.io/en/latest/additional-resources/policies.html#federal-contract-information-fci-and-petalibrary-storage-tiers) can only be stored on an "active" tier allocation. 
 
 * **Backup Responsibility** <br> PetaLibrary is a storage system, but it is not a backup service. The PetaLibrary owner is responsible for maintaining secondary copies of critical, irreplaceable data.
 
@@ -532,7 +532,7 @@ User Statistics:
 <summary>**Check disk usage with df**</summary>
 
 
-We recommend using the `df` command, also known as "disk free", to check an allocation's data usage. Please note that this should be considered an estimate and is not as accurate as `.cstats`. This because `df` does not take into account the storage used by snapshots. This command can be run from any login node and can be used with any PetaLibrary tier.
+We recommend using the `df` command, also known as "disk free", to check an allocation's data usage. Please note that this should be considered an estimate and is not as accurate as `.cstats`. This is because `df` does not take into account the storage used by snapshots. This command can be run from any login node and can be used with any PetaLibrary tier.
 
 ``` 
 #Format:  df -H /pl/<tier>/<allocation_name>
@@ -645,8 +645,8 @@ The owner, or their designated contacts, can request changes to their allocation
 
 While PetaLibrary allocations are created with an initial size, that capacity can be adjusted as a research lab's needs evolve. Keep the following guidelines in mind when planning changes to an allocation's storage:
 
-* Size Limits: Allocations must be at least 1 TB and no larger than 200 TB. Research group's requiring more than 200 TB of storage will need to request additional allocations.
-* Processing Time: Size changes are not instantaneous. Some adjustments require migrating the allocation to a different storage enclosure, which takes time to complete.
+* **Size Limits**: Allocations must be at least 1 TB and no larger than 200 TB. Research group's requiring more than 200 TB of storage will need to request additional allocations.
+* **Processing Time**: Size changes are not instantaneous. Some adjustments require migrating the allocation to a different storage enclosure, which takes time to complete.
 
 To avoid delays, choose an initial size that accounts for both current data needs and automated snapshot usage.
 
@@ -686,7 +686,7 @@ In the event a former PetaLibrary owner is not available to designate a new owne
 
 In the event a collaborator or student leaves the university, we recommend the considering the following actions:
 * **Group File Permissions**: The departee should updated group file permissions (e.g. `chmod g+w <file_name>`). This ensures others can use the files they have created after they have left. If the departee is unable to modify group file permissions, please contact the User Support Team for assistance.
-* **PetaLibrary Access:** To rescinded the departee's access to the allocation, please submit a help ticket with the User Support Team.
+* **PetaLibrary Access:** To rescind the departee's access to the allocation, please submit a help ticket with the User Support Team.
 * **POI Accounts:** If an external or departed collaborator still requires ongoing access, consider establishing a University Person of Interest (POI) account. Additional information on POI accounts can be found in [OIT's online documentation](https://oit.colorado.edu/accounts/persons-of-interest).
 
 </div>
@@ -743,7 +743,7 @@ if ("@input" === "2") {
 <p style="text-align: center; font-size: 1.25em; font-weight: bold;">Knowledge Check Scores</p>
 
 <script style="padding: 11px; background-color: transparent;">
-let score_msg = "<" + "!-- data-sortable='false' --" + ">\n| Question | Score |\n|--:|:--|\n";
+let score_msg = '<!-- data-sortable="false" -->\n| Question | Score |\n|--:|:--|\n';
 let total_score = 0;
 for (const key in user_scores) {
   total_score += user_scores[key].score;
@@ -841,22 +841,17 @@ Please let us know how useful you found this online training:
 
 <br>
 
-<!--- Note, the value must be a space ' ' to have the text area actually render. It can't be null --->
 
 Please provide any comments you would like to share with us on this course: 
 
-<script input="textarea" aria-label="comments" value=" " style="width:100%; height:100px;">
+[[___ ___ ___ ___]]
+<script>
   let user_comments_temp=`@input`
   if(user_comments_temp){
     user_comments=user_comments_temp;
   }
-</script>
 
-
-
-<script input="submit" default="Submit Feedback" style="display:block; text-align:center; width:100%"  >
-
-    if(user_comments !== " " || user_rating !== ""){
+  if(user_comments !== "" || user_rating !== ""){
         sendData({type:"feedback",
                 user_comments: user_comments, 
                 user_rating: user_rating, 
@@ -866,8 +861,6 @@ Please provide any comments you would like to share with us on this course:
         "Submit Feedback"
     }
 </script>
-
-<!--- Warning/Note - The textbox and select button are not activated until they lose focus. The challenge is that the submit button also isn't activated until they lose focus. This requires potentially two mouse clicks to trigger the submit button. The status below helps make it more explicit that the users feedback has or has not been sent. --->
 
 <p> Feedback Status: <span id="feedback_status" style="font-weight:bold">Pending Submission...</span></p>
 

@@ -743,7 +743,7 @@ if ("@input" === "2") {
 <p style="text-align: center; font-size: 1.25em; font-weight: bold;">Knowledge Check Scores</p>
 
 <script style="padding: 11px; background-color: transparent;">
-let score_msg = '<!-- data-sortable="false" -->\n| Question | Score |\n|--:|:--|\n';
+let score_msg = '<!-- data-sortable="false" -->| Question | Score |\n|--:|:--|\n';
 let total_score = 0;
 for (const key in user_scores) {
   total_score += user_scores[key].score;

@@ -8,41 +8,21 @@ version: 0.0.1
 
 tocDepth: 1
 
-
-script:  https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js
-
-
 @onload
-window.sendData = async function sendData({url='https://script.google.com/macros/s/AKfycbzoho4vFdv5J2e06WGnIOhRW5O0VPAMeMRK9t55oyiGXMJo8Z0OlSC-hIS2Ju30le3xUA/exec', username, email, course, question, value}) {
-   //This script will transmit the user's credentials to the associated Google App Script & Google Sheet
-   // TODO - Make sure to add new tabs to the training sheet (See Confluence Page for Link to Google Sheet)
-     // <TRAINING_NAME>_SCORES - Tracks when a user correctly answers a question / knowledge check
-     // <TRAINING_NAME>_VISITS - Tracks when a user visits a section of the training
-   //You can instead create a new Google Sheet for tracking course interaction using the template linked in Confluence, but make sure to update url above to use the new Google Sheet's App Script
-   
-  //Only transmit data if a valid email has been given
-  if(email.endsWith(".edu") || email.endsWith(".gov") || email.startsWith("anon_")){
-    // We inject the captured selection into your JSON
-    const payload = `{
-        "username" : "${username}",
-        "email" : "${email}", 
-        "course" : "${course}",
-        "question" : "${question}",
-        "value" : "${value}"
-    }`;
+window.sendData = async function sendData(payload) {
+    console.log("Sending Data");
 
+    let url='https://default3ded8b1b070d462982e4c0b019f460.57.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/31/workflows/9499ed4abd1444a48784c1c51add2e97/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=bFCTV0SCLuJDFDba8BkG9VaLR9VAo6187MAoa8dm13I';
     try {
         const response = await fetch(url, {
             method: 'POST',
-            mode: 'no-cors',
+            
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: payload,
+            body: JSON.stringify(payload),
         });
-        
-        // Note: With 'no-cors', we cannot read response.text(), but the request sends.
-        console.log("Request sent successfully to Google Sheets");
+        console.log("Request sent successfully to Power Automate");
         send.lia("true")
         return "Submission Successful"; 
     } catch (error) {
@@ -51,148 +31,103 @@ window.sendData = async function sendData({url='https://script.google.com/macros
         send.lia("Update Failed", [], false)
         return "Error sending data";
     }
-  }
-  else{
-    console.log("Invalid Email")
-  }
 }
 
-window.user_name="anon_" + Math.floor(Math.random() * 1000000);
-window.user_email=window.user_name + "email.edu"
+//This function checks the users current progress through the knowledge checks
+// and any other required materials before revealing the "Submit Scores" button
+// at the end of the tutorial
+window.evalSubmit = function evalSubmit(){
+    
+    let showSubmit=true;
+    let checklist="";
 
-mermaid.initialize({ startOnLoad: false,  flowchart: { wrappingWidth: 400, subGraphTitleMargin: {"top": 15,"bottom": 0} } });
+    /* 
+    * Note - This script doesn't verify the RC Username. The user may not have one when completing this
+    *        tutorial. But this check could be added to enforce the creation of an RC account. 
+    */
 
+    //Verify Full Name has been set
+    if(fullname.startsWith("anon_")){
+        checklist+="<li>Enter your Full Name</li>";
+        showSubmit=false;
+    }
 
-@end
+    //Verify user email has been set
+    if(user_email.startsWith("anon_")){
+        checklist+="<li>Enter an Institutional Email</li>";
+        showSubmit=false;
+    }
 
-@mermaid: @mermaid_(@uid,```@0```)
+    //Verify user acknowledges PL TOS
+    if(!user_agree){
+        checklist+="<li>Acknowledge the PetaLibrary Terms of Service</li>";
+        showSubmit=false;
+    }
 
-@mermaid_
-<script run-once="true" modify="false" style="display:block; background: white">
-async function draw () {
-    const graphDefinition = `@1`;
-    const { svg } = await mermaid.render('graphDiv_@0', graphDefinition);
-    send.lia("HTML: "+svg);
-    send.lia("LIA: stop")
+    let total_score=0;
+    for (const key in user_scores) {
+        total_score+=user_scores[key].score;
+    }
+
+    //Verify all questions have been correctly answered
+    if(total_score !== Object.keys(user_scores).length){
+        checklist+="<li>Finish all Knowledge Checks</li>";
+        showSubmit=false;
+    }
+
+    if(showSubmit){
+        document.getElementById("submit_scores").hidden = false;
+        document.getElementById("warn_to_complete").hidden = true;
+    }
+    else{
+        document.getElementById("submit_scores").hidden = true;
+        document.getElementById("warn_to_complete").hidden = false;
+    }
+        
+    document.getElementById("check_list_to_submit").innerHTML = checklist;
+    
+}
+
+//User Information
+window.user_name="anon_user";
+window.user_email="anon_email";
+window.fullname="anon_no_name";
+window.user_agree=false;
+
+//User Knowledge Check Scores
+window.user_scores={
+  ROLES_OWNERSHIP:{score:0, question:"Knowledge Check 1.1", slide:"✏-Knowledge-Check-1"},
+  TIER_COMPUTE_ACCESS:{score:0, question:"Knowledge Check 2.1", slide:"✏-Knowledge-Check-2"},
+  DATA_TRANSFER:{score:0, question:"Knowledge Check 3.1",slide:"✏-Knowledge-Check-3"},
+  DATA_USAGE:{score:0, question:"Knowledge Check 4.1",slide:"✏-Knowledge-Check-4"},
+  DATA_SNAPSHOTS:{score:0, question:"Knowledge Check 4.2",slide:"✏-Knowledge-Check-4"},
+  MANAGE_ALLOC:{score:0, question:"Knowledge Check 5.1",slide:"✏-Knowledge-Check-5"},
 };
 
-draw()
-"LIA: wait"
-</script>
+//User Feedback
+window.user_rating='';
+window.user_comments='';
+
 @end
-
-@mermaid_eval: @mermaid_eval_(@uid)
-
-@mermaid_eval_
-<script>
-async function draw () {
-    const graphDefinition = `@input`;
-    const { svg } = await mermaid.render('graphDiv_@0', graphDefinition);
-    console.html(svg);
-    send.lia("LIA: stop")
-};
-
-draw()
-"LIA: wait"
-</script>
-@end
-
-
 
 -->
 
 # PetaLibrary Quick Start Guide
 
+<script hidden>
+  sendData({type:"visit", course_title:"PetaLibrary Quickstart Guide", course_url: window.location.href});
+  "LIA: wait"
+</script>
+
 Welcome to the PetaLibrary! This interactive guide is designed for new Allocation Owners and their team members. It covers everything you need to know to successfully manage and interact with your PetaLibrary storage space.
 
-<div style="width:45%; margin: 15px 2.5%; float:left;">
+<div style="width:50%; margin: 0 auto; ">
 
 ![An illustration of a young "data owner" learning to manage their new storage allocation alongside an "IT guide" in a colorful, modern data center. A banner at the top reads 'Your PetaLibrary Journey Starts Here'.](img/Training_Banner.jpg)<!-- style="border:solid black 1px; border-radius: 15px;" -->
 
 </div>
 
-<div style="width:40%; border: solid black 1px; padding:10px; border-radius: 15px; float:left; margin: 15px 2.5%;" >
 
-**Please enter your Research Computing account information: **
-
-Do you have an existing RC account? 
-
-<script input="radio" value="Select Yes or No" options="YES|NO">
-  //If yes, reveal the username option
-  if("@input" === "YES"){
-    document.getElementById("username").hidden = false;
-    "YES"
-  }
-  else if ("@input" === "NO"){
-    document.getElementById("username").hidden = true;
-    "NO"
-  }
-  else{
-    "Select Yes or No"
-  }
- 
-</script>
-
-<div id="username" hidden>
-
-Research Computing username: 
-
-<script input="text" placeholder="buff1234" >
-  let user_name_temp = "@input"
-  if(user_name_temp){
-    user_name = user_name_temp
-    user_name_temp
-  }
-  else{
-    "Enter username"
-  }
-
-</script>
-</div>
-
-Institutional email address: 
-
-<script input="email" placeholder="e.g. Ralphie@colorado.edu" >
-  let user_email_temp = "@input"
-
-  if(user_email_temp){
-    if(user_email_temp.endsWith(".edu") || user_email_temp.endsWith(".gov")){
-      user_email = user_email_temp
-    }
-    else{
-      document.getElementById("email_warning").innerHTML="WARNING - Please enter an institutional email (.edu) or government email (.gov)"
-    }
-    user_email_temp
-  }
-  else{
-    "Enter institutional email"
-  }
-
-</script>
-
-<div id="email_warning" style="color:red">
-
-</div>
-
-<br>
-
-
-
-<script input="submit" default="Submit" style="display:block; text-align:center;"  >
-  if(user_email.endsWith(".edu") || user_email.endsWith(".gov")){
-    let currentDate = new Date();
-    sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"START", value: currentDate.toLocaleString()})
-    "Information Saved"
-  }
-  else{
-    "Please enter a valid institutional email"
-  }
-</script>
-
-
-</div>
-
-<div style="clear:both"></div>
 
 > [!IMPORTANT] 
 > We aim to make our online resources accessible to everyone. If you encounter any barriers in the materials contained in this tutorial, please report them through our [support request form](https://colorado.service-now.com/req_portal?id=ucb_sc_rc_form).
@@ -200,14 +135,6 @@ Institutional email address:
 ---
 
 ## Key Policies
-
-<script hidden>
- let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_VISITS", question:"KEY_POLICIES", value: currentDate.toLocaleString()})
-  "LIA: wait"
-</script>
-
-
 
 Understanding PetaLibrary policies ensures your data remains secure and your team retains seamless access.
 
@@ -229,7 +156,9 @@ Understanding PetaLibrary policies ensures your data remains secure and your tea
 
 </div>
 
-### ✏ Knowledge Check
+--- 
+
+### ✏ Knowledge Check 1
 
 <div style="width:80%; border: solid black 1px; padding:10px; border-radius: 15px; float:left; margin: 15px 10%;" >
 
@@ -256,8 +185,7 @@ if("@input" === "0" ){
 document.getElementById("roles_question_responses").innerHTML = response
 
 if ("@input" === "1") {
-  let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"ROLES_OWNERSHIP", value: currentDate.toLocaleString()})
+  user_scores["ROLES_OWNERSHIP"].score=1;
   send.lia("true")
 } else {
   send.lia("")
@@ -274,12 +202,6 @@ if ("@input" === "1") {
 ---
 
 ## Allocation Tier Review
-
-<script hidden>
- let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_VISITS", question:"ALLOCATION_TIERS", value: currentDate.toLocaleString()})
-  "LIA: wait"
-</script>
 
 PetaLibrary offers different storage tiers tailored to specific research data life cycles. Below you will find a brief overview of each tier and notes on their key features. For a more detailed comparison, please see [CURC's PetaLibrary documentation](https://curc.readthedocs.io/en/latest/petalibrary/allocation_types.html)
 
@@ -384,12 +306,12 @@ PetaLibrary offers different storage tiers tailored to specific research data li
 
 </details>
 
-
+--- 
 
 > [!WARNING]
 > A PetaLibrary active or archive allocation on its own is a single copy of your data that is not backup. The PetaLibrary allocation owner is solely responsible for ensuring critical data are backed up.
 
-### ✏ Knowledge Check
+### ✏ Knowledge Check 2
 
 <div style="width:80%; border: solid black 1px; padding:10px; border-radius: 15px; float:left; margin: 15px 10%;" >
 
@@ -431,8 +353,7 @@ if (@input[3] == "1") {
 document.getElementById("tiers_question_responses").innerHTML = response
 
 if (check==2) {
-  let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"TIER_COMPUTE_ACCESS", value: currentDate.toLocaleString()})
+  user_scores["TIER_COMPUTE_ACCESS"].score=1;
   send.lia("true")
 } else {
   send.lia("")
@@ -446,13 +367,9 @@ if (check==2) {
 </div>
 <div style="clear:both"></div>
 
-## Common Data Operations
+--- 
 
-<script hidden>
- let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_VISITS", question:"DATA_OPERATIONS", value: currentDate.toLocaleString()})
-  "LIA: wait"
-</script>
+## Common Data Operations
 
 Once you have access to a PetaLibrary allocation, you will need to start working on managing your data operations. This section provides a quick overview for how you can transfer data to-and-from your allocation, share data with collaborators, and how to restore your data from snapshots.
 
@@ -519,7 +436,7 @@ PetaLibrary maintains automated snapshots of an allocation's data. This enables 
 
 </details>
 
-### ✏ Knowledge Check
+### ✏ Knowledge Check 3
 
 <div style="width:80%; border: solid black 1px; padding:10px; border-radius: 15px; float:left; margin: 15px 10%;" >
 
@@ -546,8 +463,7 @@ if("@input" === "0" ){
 document.getElementById("data_transfer_question_responses").innerHTML = response
 
 if ("@input" === "2") {
-  let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"DATA_TRANSFER", value: currentDate.toLocaleString()})
+  user_scores["DATA_TRANSFER"].score=1;
   send.lia("true")
 } else {
   send.lia("")
@@ -561,14 +477,9 @@ if ("@input" === "2") {
 </div>
 <div style="clear:both"></div>
 
+--- 
 
 ## Monitoring Data Usage
-
-<script hidden>
- let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_VISITS", question:"MONITORING_USAGE", value: currentDate.toLocaleString()})
-  "LIA: wait"
-</script>
 
 The two primary methods for checking an allocation's storage usage are the `.cstats` report (exclusive to Active and Active+Archive tier allocations) or running the `df` terminal command. Examples and additional information for each are provided below. 
 
@@ -635,8 +546,9 @@ pla-enc9:/srv/pl/active/curc  4.6T  2.4T  2.2T  52% /pl/active/curc
 
 </details>
 
+--- 
 
-### ✏ Knowledge Check
+### ✏ Knowledge Check 4
 
 {{0}}
 <div style="width:80%; border: solid black 1px; padding:10px; border-radius: 15px; float:left; margin: 15px 10%;" >
@@ -664,8 +576,7 @@ if("@input" === "0" ){
 document.getElementById("data_usage_question_responses").innerHTML = response
 
 if ("@input" === "3") {
-  let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"DATA_USAGE", value: currentDate.toLocaleString()})
+  user_scores["DATA_USAGE"].score=1;
   send.lia("true")
 } else {
   send.lia("")
@@ -705,8 +616,7 @@ if("@input" === "0" ){
 document.getElementById("data_snapshot_question_responses").innerHTML = response
 
 if ("@input" === "1") {
-  let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"DATA_SNAPSHOTS", value: currentDate.toLocaleString()})
+  user_scores["DATA_SNAPSHOTS"].score=1;
   send.lia("true")
 } else {
   send.lia("")
@@ -720,14 +630,9 @@ if ("@input" === "1") {
 </div>
 <div style="clear:both"></div>
 
+--- 
 
 ## Managing an Allocation
-
-<script hidden>
- let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_VISITS", question:"MANAGING_ALLOC", value: currentDate.toLocaleString()})
-  "LIA: wait"
-</script>
 
 The owner, or their designated contacts, can request changes to their allocation by submitting a [help request](https://colorado.service-now.com/req_portal?id=ucb_sc_rc_form) to the User Support Team. Below you will find additional information for common requests related to changing an allocation's size, its SpeedType, and its owner.
 
@@ -788,7 +693,7 @@ In the event a collaborator or student leaves the university, we recommend the c
 
 </details>
 
-### ✏ Knowledge Check
+### ✏ Knowledge Check 5
 
 <div style="width:80%; border: solid black 1px; padding:10px; border-radius: 15px; float:left; margin: 15px 10%;" >
 
@@ -812,8 +717,7 @@ if("@input" === "0" ){
 document.getElementById("manage_alloc_question_responses").innerHTML = response
 
 if ("@input" === "2") {
-  let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"MANAGE_ALLOC", value: currentDate.toLocaleString()})
+  user_scores["MANAGE_ALLOC"].score=1;
   send.lia("true")
 } else {
   send.lia("")
@@ -827,14 +731,89 @@ if ("@input" === "2") {
 </div>
 <div style="clear:both"></div>
 
-## Conclusion
+--- 
 
-<script hidden>
- let currentDate = new Date();
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_VISITS", question:"CONCLUSION", value: currentDate.toLocaleString()})
-  "LIA: wait"
+## Knowledge Check Results
+
+
+<section style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch;">
+
+<div style="flex: 1; min-width: 280px; border: 1px solid black; border-radius: 15px; padding: 10px;">
+
+<p style="text-align: center; font-size: 1.25em; font-weight: bold;">Knowledge Check Scores</p>
+
+<script style="padding: 11px; background-color: transparent;">
+let score_msg = "<" + "!-- data-sortable='false' --" + ">\n| Question | Score |\n|--:|:--|\n";
+let total_score = 0;
+for (const key in user_scores) {
+  total_score += user_scores[key].score;
+  score_msg += "|[" + user_scores[key].question + "](#" + user_scores[key].slide + ")|" + user_scores[key].score + "|\n";
+}
+score_msg += "|**Final Score**|" + total_score + "/" + Object.keys(user_scores).length + "|\n";
+
+evalSubmit();
+"LIASCRIPT: " + score_msg;
 </script>
 
+</div>
+
+<div style="flex: 1; min-width: 280px; border: 1px solid black; border-radius: 15px; padding: 10px;">
+
+<p style="text-align: center; font-size: 1.25em; font-weight: bold;">User Information</p>
+
+<!--- WARNING/NOTE - The compressed format of the table below is needed to ensure LiaScript properly parses the mix of html and LiaScript formatted markdown. If this is expanded for readability, it will break the interpreter --->
+
+<!-- data-sortable="false" -->
+| Attribute | Value |
+| ---: | :--- |
+| Full Name | <script input="text" placeholder="Jane Doe">let fullname_temp = "@input"; if (fullname_temp) { fullname = fullname_temp; evalSubmit(); fullname_temp; } else { evalSubmit(); "Enter Full Name"; }</script> |
+| RC Username | <script input="text" placeholder="ralp1234">let user_name_temp = "@input"; if (user_name_temp) { user_name = user_name_temp; evalSubmit(); user_name_temp; } else { evalSubmit(); "Enter Username"; }</script> |
+| Email | <script input="email" placeholder="e.g. ralphie@colorado.edu">let user_email_temp = "@input"; if (user_email_temp) { if (user_email_temp.endsWith(".edu") || user_email_temp.endsWith(".gov")) { user_email = user_email_temp; document.getElementById("score_email_warning").innerHTML = ""; } else { document.getElementById("score_email_warning").innerHTML = "WARNING - Please enter an institutional email (.edu) or government email (.gov)"; } evalSubmit(); user_email_temp; } else { evalSubmit(); "Enter Email"; }</script> |
+| Terms of Service Agreement | Please confirm that you have read and agree to follow the [PetaLibrary Terms of Service](https://www.colorado.edu/rc/resources/petalibrary/tos). <br><br> <script input="radio" aria-label="TOS Agreement" value="" options="I agree">let user_agree_temp = "@input"; if (user_agree_temp === "I agree") { user_agree = true; evalSubmit(); "I agree"; } else { user_agree = false; evalSubmit(); "Click to agree"; }</script> |
+
+<p id="score_email_warning" style="color: red;"></p>
+
+</div>
+
+</section>
+
+---
+
+<div style="width:50%; border: solid black 1px; padding:10px; border-radius: 15px; margin: auto;" >
+
+<p style="text-align: center; font-size: 1.25em; font-weight: bold;">Submit Scores</p>
+
+<div id='warn_to_complete' style='padding-left:30px;font-weight:bold;'>
+  <p> To submit your scores, you must first: </p>
+   <ul style='padding-left:30px' id="check_list_to_submit">
+  </ul>
+</div>
+
+<div id='submit_scores' >
+
+<script input="submit" default="Submit Scores" style="display:block; text-align:center;"  >
+
+    let total_score=0;
+    for (const key in user_scores) {
+        total_score+=user_scores[key].score;
+    }
+
+    sendData({type:"scores",
+                username: user_name, 
+                fullname: fullname, 
+                email: user_email, 
+                course_title:"PetaLibrary Quickstart Guide", 
+                course_url: window.location.href, 
+                score: ''+ total_score + "/" + Object.keys(user_scores).length})
+    "Scores Sent"
+</script>
+</div>
+
+</div>
+
+---
+
+## Conclusion
 
 **Congratulations! You have completed CURC's PetaLibrary Quick Start Guide!**
 
@@ -847,46 +826,50 @@ To learn more about Research Computing, consider:
 
 --- 
 
-
 <div style="width:40%; border: solid black 1px; padding:10px; border-radius: 15px; margin: 0 auto;" >
 
 Please let us know how useful you found this online training: 
-
-  [(2)] Very useful
-  [(1)] Somewhat useful
-  [(0)] Neutral 
-  [(-1)] Not so useful
-  [(-2)] Not very useful
-<script>
-  let choices = @input;
-  for (const [key, value] of Object.entries(choices)) {
-    if(value === 1){
-      sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"REVIEW_SCORE", value: key })
-      send.lia("Feedback Sent", [], false)
-      break;
-    }
-  }
-
+<br> 
+<script input="select" aria-label="choose an option" value="" options="Very useful | Somewhat useful | Neutral | Not so useful | Not very useful">
+    let user_rating_temp = "@input"; 
+    if (user_rating_temp) { 
+        user_rating = user_rating_temp;  
+        user_rating_temp; }
+    else { 
+         "Select a rating"; }
 </script>
-
-</div>
 
 <br>
 
-<div style="width:40%; border: solid black 1px; padding:10px; border-radius: 15px; margin: 0 auto;" >
+<!--- Note, the value must be a space ' ' to have the text area actually render. It can't be null --->
 
 Please provide any comments you would like to share with us on this course: 
 
-[[___ ___ ___ ___]]
-<script>
-  let feedback= `@input`
-  feedback = feedback.replace(/(\r\n|\n|\r)/g, "_"); //Google Script wont accept breaks, must replace with "_" to ensure the data is received/saved.
-  sendData({username: user_name, email: user_email, course:"PL_QUICKSTART_SCORES", question:"COMMENTS", value: feedback})
-  send.lia("Feedback Sent", [], false)
-  "LIA: wait"
+<script input="textarea" aria-label="comments" value=" " style="width:100%; height:100px;">
+  let user_comments_temp=`@input`
+  if(user_comments_temp){
+    user_comments=user_comments_temp;
+  }
 </script>
 
 
+
+<script input="submit" default="Submit Feedback" style="display:block; text-align:center; width:100%"  >
+
+    if(user_comments !== " " || user_rating !== ""){
+        sendData({type:"feedback",
+                user_comments: user_comments, 
+                user_rating: user_rating, 
+                course_title:"PetaLibrary Quickstart Guide", 
+                course_url: window.location.href});
+        document.getElementById("feedback_status").innerHTML = "Submitted";
+        "Submit Feedback"
+    }
+</script>
+
+<!--- Warning/Note - The textbox and select button are not activated until they lose focus. The challenge is that the submit button also isn't activated until they lose focus. This requires potentially two mouse clicks to trigger the submit button. The status below helps make it more explicit that the users feedback has or has not been sent. --->
+
+<p> Feedback Status: <span id="feedback_status" style="font-weight:bold">Pending Submission...</span></p>
+
 </div>
 
-<div style="clear:both"></div>
